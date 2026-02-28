@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>세계 지리 퀴즈</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Noto+Sans+KR:wght@300;400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-color: #0b0710;
+        --text-main: #f3f4f6;
+        --text-muted: #a78bfa;
+        --purple-dark: #3b0764;
+        --purple-accent: #8b5cf6;
+        --orange-main: #f97316;
+        --orange-light: #fb923c;
+        --card-bg: rgba(26, 15, 36, 0.6);
+        --card-border: rgba(139, 92, 246, 0.2);
+        --correct-color: #10b981;
+        --wrong-color: #ef4444;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: 'Noto Sans KR', 'Outfit', sans-serif;
+      }
+
+      body {
+        background-color: var(--bg-color);
+        color: var(--text-main);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background-image:
+          radial-gradient(
+            circle at 10% 20%,
+            rgba(139, 92, 246, 0.15) 0%,
+            transparent 50%
+          ),
+          radial-gradient(
+            circle at 90% 80%,
+            rgba(249, 115, 22, 0.1) 0%,
+            transparent 50%
+          );
+      }
+
+      .quiz-container {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 1.5rem;
+        padding: 3rem;
+        width: 90%;
+        max-width: 600px;
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+        animation: slideUpFade 0.6s ease-out;
+      }
+
+      h1 {
+        font-size: 2.5rem;
+        margin-bottom: 1rem;
+        background: linear-gradient(
+          135deg,
+          var(--text-main),
+          var(--purple-accent),
+          var(--orange-main)
+        );
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+
+      .subtitle {
+        color: var(--text-muted);
+        margin-bottom: 2rem;
+        font-weight: 300;
+      }
+
+      /* Screens */
+      .screen {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+        position: relative;
+      }
+
+      .screen.active {
+        display: flex;
+        animation: fadeIn 0.4s ease-out;
+      }
+
+      /* Question Text */
+      #question-text {
+        font-size: 1.3rem;
+        font-weight: 500;
+        margin-bottom: 2rem;
+        line-height: 1.5;
+        position: relative;
+        z-index: 2;
+      }
+
+      /* Options Grid */
+      .options-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        width: 100%;
+        margin-bottom: 1.5rem;
+        position: relative;
+        z-index: 2;
+      }
+
+      /* Buttons */
+      button {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--card-border);
+        color: var(--text-main);
+        padding: 1rem 1.5rem;
+        font-size: 1rem;
+        border-radius: 0.75rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        outline: none;
+      }
+
+      button:hover:not(:disabled) {
+        background: rgba(139, 92, 246, 0.2);
+        border-color: var(--purple-accent);
+        transform: translateY(-2px);
+      }
+
+      button:active:not(:disabled) {
+        transform: translateY(0);
+      }
+
+      button:disabled {
+        cursor: not-allowed;
+        opacity: 0.8;
+        transform: none;
+      }
+
+      .btn-primary {
+        background: linear-gradient(
+          135deg,
+          var(--purple-accent),
+          var(--orange-main)
+        );
+        border: none;
+        font-weight: 600;
+        font-size: 1.1rem;
+        padding: 1rem 2rem;
+        box-shadow: 0 4px 15px rgba(249, 115, 22, 0.3);
+        margin-top: 1rem;
+        border-radius: 2rem;
+        position: relative;
+        z-index: 2;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: linear-gradient(135deg, #7c3aed, #ea580c);
+        box-shadow: 0 6px 20px rgba(249, 115, 22, 0.4);
+      }
+
+      /* Option States */
+      button.correct {
+        background: rgba(16, 185, 129, 0.2) !important;
+        border-color: var(--correct-color) !important;
+        color: var(--correct-color);
+      }
+
+      button.wrong {
+        background: rgba(239, 68, 68, 0.2) !important;
+        border-color: var(--wrong-color) !important;
+        color: var(--wrong-color);
+      }
+
+      /* Progress Info & Timer */
+      .header-info {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        margin-bottom: 1rem;
+        font-size: 0.95rem;
+        color: var(--text-muted);
+        position: relative;
+        z-index: 2;
+      }
+
+      /* Timer Bar */
+      .timer-container {
+        width: 100%;
+        height: 10px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 5px;
+        overflow: hidden;
+        margin-bottom: 1.5rem;
+        position: relative;
+        z-index: 2;
+      }
+
+      .timer-bar {
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(
+          90deg,
+          var(--correct-color),
+          var(--purple-accent),
+          var(--orange-main)
+        );
+        border-radius: 5px;
+        transition:
+          width 1s linear,
+          background 0.3s ease;
+      }
+
+      .timer-urgent {
+        background: var(--wrong-color);
+        box-shadow: 0 0 10px var(--wrong-color);
+      }
+
+      /* Feedback Overlay */
+      #feedback-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        pointer-events: none; /* 클릭 방해 안 함 */
+        opacity: 0;
+        z-index: 1; /* 버튼들 밑 깔리게, 배경보단 위로 */
+        transition:
+          opacity 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+          transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        transform: scale(0.5);
+      }
+
+      #feedback-overlay.show {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      .feedback-icon {
+        font-size: 15rem;
+        font-family: 'Outfit', sans-serif;
+        font-weight: 800;
+        line-height: 1;
+        text-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
+      }
+
+      .feedback-o {
+        color: rgba(16, 185, 129, 0.3);
+      } /* 맞았을 때 반투명 초록 O */
+      .feedback-x {
+        color: rgba(239, 68, 68, 0.3);
+      } /* 틀렸을 때 반투명 빨간 X */
+
+      /* Result Screen */
+      .score-display {
+        font-size: 4rem;
+        font-weight: 800;
+        color: var(--orange-light);
+        margin: 1rem 0;
+      }
+
+      .score-msg {
+        font-size: 1.2rem;
+        margin-bottom: 2rem;
+      }
+
+      /* Animations */
+      @keyframes slideUpFade {
+        from {
+          opacity: 0;
+          transform: translateY(30px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      /* Responsive */
+      @media (max-width: 600px) {
+        .options-grid {
+          grid-template-columns: 1fr;
+        }
+        .quiz-container {
+          padding: 2rem 1.5rem;
+        }
+        .feedback-icon {
+          font-size: 10rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="quiz-container">
+      <!-- Start Screen -->
+      <div id="start-screen" class="screen active">
+        <h1>세계 지리 퀴즈🌍</h1>
+        <p class="subtitle">
+          10초 시간 제한! 심장이 쫄깃한 10개의 지리 문제에 도전하세요!
+        </p>
+        <div
+          id="loading-msg"
+          style="color: var(--orange-light); margin-bottom: 1rem; display: none"
+        >
+          데이터를 불러오는 중...
+        </div>
+        <div
+          id="error-msg"
+          style="color: var(--wrong-color); margin-bottom: 1rem; display: none"
+        >
+          데이터를 불러오지 못했습니다. 로컬 서버 환경인지 확인해주세요.
+        </div>
+        <button id="start-btn" class="btn-primary">퀴즈 시작하기</button>
+      </div>
+
+      <!-- Quiz Screen -->
+      <div id="quiz-screen" class="screen">
+        <!-- Feedback Overlay -->
+        <div id="feedback-overlay">
+          <div id="feedback-icon" class="feedback-icon"></div>
+        </div>
+
+        <div class="header-info">
+          <span id="question-counter" style="font-weight: 600"
+            >문제 1 / 10</span
+          >
+          <span
+            id="timer-text"
+            style="
+              color: var(--orange-light);
+              font-weight: 800;
+              font-size: 1.1rem;
+            "
+            >⏱️ 10초</span
+          >
+          <span id="score-counter" style="font-weight: 600">점수: 0</span>
+        </div>
+
+        <div class="timer-container">
+          <div id="timer-bar" class="timer-bar"></div>
+        </div>
+
+        <h2 id="question-text">여기에 문제가 표시됩니다.</h2>
+
+        <div class="options-grid" id="options-container">
+          <!-- Buttons will be generated via JS -->
+        </div>
+
+        <button
+          id="next-btn"
+          class="btn-primary"
+          style="display: none; width: 100%"
+        >
+          다음 문제
+        </button>
+      </div>
+
+      <!-- Result Screen -->
+      <div id="result-screen" class="screen">
+        <h1>퀴즈 완료! 🎉</h1>
+        <div class="score-display"><span id="final-score">0</span> / 10</div>
+        <p class="score-msg" id="score-msg">수고하셨습니다!</p>
+        <button id="restart-btn" class="btn-primary">다시 풀기</button>
+      </div>
+    </div>
+
+    <script>
+      // State variables
+      let allQuestions = [];
+      let currentQuestions = [];
+      let currentQuestionIndex = 0;
+      let score = 0;
+      const totalQuestionsForGame = 10;
+
+      // Timer variables
+      const TIME_LIMIT = 10; // 10 seconds limitation
+      let timeLeft = TIME_LIMIT;
+      let timerInterval;
+
+      // DOM Elements
+      const screens = {
+        start: document.getElementById('start-screen'),
+        quiz: document.getElementById('quiz-screen'),
+        result: document.getElementById('result-screen'),
+      };
+
+      const ui = {
+        startBtn: document.getElementById('start-btn'),
+        restartBtn: document.getElementById('restart-btn'),
+        optionsContainer: document.getElementById('options-container'),
+        questionText: document.getElementById('question-text'),
+        questionCounter: document.getElementById('question-counter'),
+        scoreCounter: document.getElementById('score-counter'),
+        timerText: document.getElementById('timer-text'),
+        timerBar: document.getElementById('timer-bar'),
+        nextBtn: document.getElementById('next-btn'),
+        finalScore: document.getElementById('final-score'),
+        scoreMsg: document.getElementById('score-msg'),
+        loadingMsg: document.getElementById('loading-msg'),
+        errorMsg: document.getElementById('error-msg'),
+        feedbackOverlay: document.getElementById('feedback-overlay'),
+        feedbackIcon: document.getElementById('feedback-icon'),
+      };
+
+      // Initialize Game Structure
+      async function loadGameData() {
+        try {
+          ui.startBtn.style.display = 'none';
+          ui.loadingMsg.style.display = 'block';
+          ui.errorMsg.style.display = 'none';
+
+          // Fetch JSON data
+          const response = await fetch('geography_quizzes.json');
+          if (!response.ok) throw new Error('Failed to fetch JSON');
+          const data = await response.json();
+
+          // Flatten all quizzes into a single array
+          allQuestions = [];
+          data.forEach((countryObj) => {
+            const diffType =
+              countryObj.type === 'extreme'
+                ? '🔥 헬난이도'
+                : countryObj.country;
+            countryObj.quizzes.forEach((quiz) => {
+              quiz.countryContext = diffType;
+              allQuestions.push(quiz);
+            });
+          });
+
+          ui.loadingMsg.style.display = 'none';
+          ui.startBtn.style.display = 'block';
+        } catch (error) {
+          console.error(error);
+          ui.loadingMsg.style.display = 'none';
+          ui.errorMsg.style.display = 'block';
+        }
+      }
+
+      // Shuffle Array
+      function shuffle(array) {
+        let currentIndex = array.length,
+          randomIndex;
+        while (currentIndex != 0) {
+          randomIndex = Math.floor(Math.random() * currentIndex);
+          currentIndex--;
+          [array[currentIndex], array[randomIndex]] = [
+            array[randomIndex],
+            array[currentIndex],
+          ];
+        }
+        return array;
+      }
+
+      // Switch screens safely
+      function showScreen(screenName) {
+        Object.values(screens).forEach((screen) =>
+          screen.classList.remove('active'),
+        );
+        screens[screenName].classList.add('active');
+      }
+
+      // Start Game
+      function startGame() {
+        if (allQuestions.length === 0) return;
+
+        const shuffledPool = shuffle([...allQuestions]);
+        currentQuestions = shuffledPool.slice(0, totalQuestionsForGame);
+
+        score = 0;
+        currentQuestionIndex = 0;
+
+        showScreen('quiz');
+        loadQuestion();
+      }
+
+      // Timer Logic
+      function startTimer() {
+        clearInterval(timerInterval);
+        timeLeft = TIME_LIMIT;
+        ui.timerText.textContent = `⏱️ ${timeLeft}초`;
+        ui.timerBar.style.width = '100%';
+        ui.timerBar.classList.remove('timer-urgent');
+
+        // Force reflow to restart CSS transition
+        void ui.timerBar.offsetWidth;
+
+        timerInterval = setInterval(() => {
+          timeLeft--;
+          ui.timerText.textContent = `⏱️ ${timeLeft}초`;
+
+          // Calculate percentage for progress bar
+          const percentage = (timeLeft / TIME_LIMIT) * 100;
+          ui.timerBar.style.width = `${percentage}%`;
+
+          // Add urgent color if 3 seconds or less remaining
+          if (timeLeft <= 3) {
+            ui.timerBar.classList.add('timer-urgent');
+          }
+
+          // Time's up!
+          if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            ui.timerText.textContent = `⏱️ 시간 초과!`;
+            ui.timerBar.style.width = '0%';
+            handleTimeOut();
+          }
+        }, 1000);
+      }
+
+      // Show/Hide Feedback
+      function showFeedback(isCorrect) {
+        ui.feedbackIcon.textContent = isCorrect ? 'O' : 'X';
+        ui.feedbackIcon.className =
+          'feedback-icon ' + (isCorrect ? 'feedback-o' : 'feedback-x');
+        ui.feedbackOverlay.classList.add('show');
+      }
+
+      function hideFeedback() {
+        ui.feedbackOverlay.classList.remove('show');
+      }
+
+      // Load specific question
+      function loadQuestion() {
+        const currentQ = currentQuestions[currentQuestionIndex];
+
+        // Hide feedback from previous question
+        hideFeedback();
+
+        // Start the 10-second timer
+        startTimer();
+
+        // Update UI Counters
+        ui.questionCounter.textContent = `문제 ${currentQuestionIndex + 1} / ${totalQuestionsForGame}`;
+        ui.scoreCounter.textContent = `점수: ${score}`;
+
+        // Pre-process Question Text (add context to know if it's Extreme!)
+        const tagColor = currentQ.countryContext.includes('헬난이도')
+          ? 'var(--wrong-color)'
+          : 'var(--orange-light)';
+        ui.questionText.innerHTML = `<span style="color:${tagColor}; font-size: 0.9em; font-weight: 800; background:rgba(255,255,255,0.1); padding: 2px 8px; border-radius: 4px; display:inline-block; margin-bottom:8px;">[${currentQ.countryContext}]</span><br>${currentQ.question}`;
+
+        ui.optionsContainer.innerHTML = '';
+        ui.nextBtn.style.display = 'none';
+
+        // Shuffle and render options
+        const shuffledOptions = shuffle([...currentQ.options]);
+
+        shuffledOptions.forEach((option) => {
+          const button = document.createElement('button');
+          button.textContent = option;
+          button.onclick = () => handleAnswer(button, option, currentQ.answer);
+          ui.optionsContainer.appendChild(button);
+        });
+      }
+
+      function handleTimeOut() {
+        const currentQ = currentQuestions[currentQuestionIndex];
+        const allBtnNodes = document.querySelectorAll('.options-grid button');
+
+        allBtnNodes.forEach((btn) => {
+          btn.disabled = true;
+          // Reveal correct answer since user failed due to timeout
+          if (btn.textContent === currentQ.answer) {
+            btn.classList.add('correct');
+          }
+        });
+        // Show 'X' feedback for timeout
+        showFeedback(false);
+        ui.nextBtn.style.display = 'block';
+      }
+
+      // Handle User Answer
+      function handleAnswer(selectedBtn, selectedValue, correctAnswer) {
+        // Stop the timer as soon as user answers
+        clearInterval(timerInterval);
+
+        const allBtnNodes = document.querySelectorAll('.options-grid button');
+        allBtnNodes.forEach((btn) => (btn.disabled = true));
+
+        if (selectedValue === correctAnswer) {
+          selectedBtn.classList.add('correct');
+          score++;
+          ui.scoreCounter.textContent = `점수: ${score}`;
+          showFeedback(true);
+        } else {
+          selectedBtn.classList.add('wrong');
+          // Highlight the correct answer as well
+          allBtnNodes.forEach((btn) => {
+            if (btn.textContent === correctAnswer) {
+              btn.classList.add('correct');
+            }
+          });
+          showFeedback(false);
+        }
+
+        ui.nextBtn.style.display = 'block';
+      }
+
+      // Next Question or End Game
+      function handleNext() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < currentQuestions.length) {
+          loadQuestion();
+        } else {
+          showResults();
+        }
+      }
+
+      // Show Final Results
+      function showResults() {
+        // Hide feedback overlays on the result screen
+        hideFeedback();
+
+        showScreen('result');
+        ui.finalScore.textContent = score;
+
+        let msg = '';
+        if (score === totalQuestionsForGame)
+          msg = '당신은 세계 지리 마스터! 🏆 완벽합니다!';
+        else if (score >= 7) msg = '훌륭합니다! 타임어택에도 끄떡없군요! 👏';
+        else if (score >= 4)
+          msg = '나쁘지 않은 성적이에요. 조금만 더 분발해볼까요! 👍';
+        else msg = '아쉽네요. 다시 도전해서 만점에 도전해보세요! 💪';
+
+        ui.scoreMsg.textContent = msg;
+      }
+
+      // Event Listeners
+      ui.startBtn.addEventListener('click', startGame);
+      ui.nextBtn.addEventListener('click', handleNext);
+      ui.restartBtn.addEventListener('click', startGame);
+
+      window.addEventListener('DOMContentLoaded', loadGameData);
+    </script>
+  </body>
+</html>
